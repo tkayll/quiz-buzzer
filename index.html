@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1b3d">
+<title>Christmas Quiz Buzzer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='26' fill='%23d7263d'/%3E%3Crect x='28' y='4' width='8' height='10' fill='%23e8c15a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Limelight&display=swap">
+<style>
+:root{--bg:#0d1b3d;--bg2:#162a5a;--gold:#e8c15a;--ink:#f6f1e3;--mute:#9fb0d6;--red:#d7263d;--line:rgba(232,193,90,.35)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{background:#0d1b3d}
+body{margin:0;background:radial-gradient(ellipse at top,#1b3577 0%,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.deco{font-family:Limelight,Poppins,serif;font-weight:400;color:var(--gold);letter-spacing:.02em;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.btn{background:var(--gold);color:#1a1405;border:0;border-radius:14px;padding:12px 20px;font-weight:800;min-height:48px}
+.btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold)}
+.btn.red{background:var(--red);color:#fff}
+.btn:focus-visible,input:focus-visible,.sw:focus-visible,.snd:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input[type=text]{width:100%;background:rgba(255,255,255,.08);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:18px}
+input::placeholder{color:var(--mute)}
+label.l{display:block;font-weight:600;margin:18px 0 8px;color:var(--mute);font-size:14px}
+.hide{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.frame{border:2px solid var(--line);border-radius:18px;padding:18px;background:rgba(10,20,48,.55);position:relative}
+.frame:before{content:"";position:absolute;inset:6px;border:1px solid rgba(232,193,90,.18);border-radius:13px;pointer-events:none}
+.sws{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.sw{aspect-ratio:1;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
+.sw[aria-pressed=true]{border-color:#fff;transform:scale(1.08)}
+.swname{text-align:center;color:var(--mute);font-size:14px;margin-top:8px;min-height:21px}
+.snds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.snd{background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:12px;padding:10px;text-align:left;min-height:48px;font-weight:600}
+.snd[aria-pressed=true]{border-color:var(--gold);background:rgba(232,193,90,.14)}
+.err{color:#ff9aa8;font-size:14px;min-height:21px;margin-top:8px}
+/* player buzzer */
+#pBuzz{min-height:100svh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+.bar{display:flex;align-items:center;gap:10px}
+.bar .who{flex:1;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dot{width:16px;height:16px;border-radius:50%;flex:none}
+.small{font-size:13px;color:var(--mute)}
+.stage{flex:1;display:grid;place-items:center;padding:12px 0}
+#big{width:min(78vw,52svh,420px);aspect-ratio:1;border-radius:50%;border:0;background:var(--c,#e53935);color:#fff;font:800 clamp(34px,11vw,64px)/1 Poppins,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.25);box-shadow:0 14px 0 rgba(0,0,0,.35),inset 0 -14px 0 rgba(0,0,0,.2),inset 0 10px 0 rgba(255,255,255,.25),0 0 0 10px rgba(255,255,255,.08);transition:transform .06s,box-shadow .06s;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#big:active,#big.down{transform:translateY(10px);box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -8px 0 rgba(0,0,0,.2),inset 0 10px 0 rgba(255,255,255,.25),0 0 0 10px rgba(255,255,255,.08)}
+#big[disabled]{filter:grayscale(.85) brightness(.55)}
+#big.done[disabled]{filter:none;opacity:.95}
+#big .sub{display:block;font-size:.32em;font-weight:600;margin-top:8px;opacity:.9}
+.status{text-align:center;font-weight:800;font-size:22px;min-height:34px;color:var(--gold)}
+.mini{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:32px}
+.mini li{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 10px 4px 6px;font-size:14px;font-weight:600}
+.mini li.me{outline:2px solid var(--gold)}
+.mini li.x{opacity:.4;text-decoration:line-through}
+.mini .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:800}
+/* queue (host/tv) */
+.q{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.q li{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border-radius:16px;padding:10px 14px;border-left:10px solid var(--c);animation:pop .25s ease-out}
+.q li.first{background:rgba(232,193,90,.16);box-shadow:0 0 0 2px var(--gold)}
+.q li.x{opacity:.35}
+.q li.x .nm{text-decoration:line-through}
+.q .rk{font:800 28px/1 Poppins;color:var(--gold);width:1.6em;text-align:center;flex:none}
+.q .nm{flex:1;font-weight:800;font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q .dt{color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.q .xb{flex:none;background:transparent;border:2px solid var(--line);border-radius:10px;color:var(--ink);min-width:44px;min-height:44px;font-weight:800}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.q li{animation:none}#big{transition:none}}
+.empty{color:var(--mute);text-align:center;padding:28px 10px;font-size:18px;border:2px dashed var(--line);border-radius:16px}
+/* host */
+#host{max-width:1240px;margin:0 auto;padding:16px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:14px}
+@media(max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
+.pill.open{background:#1f7a3a}.pill.locked{background:var(--red)}
+.code{font:800 44px/1 Poppins;letter-spacing:.18em;color:var(--gold)}
+.qr{background:#fff;border-radius:12px;padding:10px;display:inline-block;line-height:0}
+.qr svg{width:100%;height:auto;display:block}
+.plist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:8px;font-weight:600}
+.plist .off{opacity:.45}
+.link{word-break:break-all;font-size:13px;color:var(--mute)}
+select{background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:10px;min-height:48px}
+kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size:12px}
+.cover{position:fixed;inset:0;background:rgba(8,14,34,.92);display:grid;place-items:center;z-index:9;padding:20px;text-align:center}
+/* tv */
+#tv{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4vw;padding:4vw;align-items:start}
+#tv h1{font-size:clamp(32px,5vw,80px);line-height:1.05;margin-bottom:2vw}
+#tv .q li{padding:1.2vw 1.6vw;border-left-width:1.4vw;border-radius:1.4vw}
+#tv .q .nm{font-size:clamp(24px,3.6vw,64px)}
+#tv .q .rk{font-size:clamp(24px,3.6vw,64px)}
+#tv .q .dt{font-size:clamp(16px,1.8vw,30px)}
+#tv .side{text-align:center;width:clamp(160px,22vw,360px)}
+#tv .code{font-size:clamp(28px,4vw,70px)}
+#tv .empty{font-size:clamp(18px,2.4vw,40px)}
+@media(max-width:700px){#tv{grid-template-columns:minmax(0,1fr)}#tv .side{width:auto}#tv .qr{width:200px}}
+</style>
+</head>
+<body>
+
+<!-- PLAYER: set-up -->
+<div id="pSetup" class="wrap hide">
+  <h1 style="font-size:40px;line-height:1.05;text-align:center;margin:8px 0 4px">The Christmas Quiz</h1>
+  <p style="text-align:center;color:var(--mute);margin:0 0 16px">Buzzer. Pick your look, pick your noise.</p>
+  <form id="joinForm" class="frame" autocomplete="off">
+    <label class="l" for="fRoom" style="margin-top:0">Room code</label>
+    <input type="text" id="fRoom" maxlength="4" placeholder="e.g. HOLY" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800" autocapitalize="characters" spellcheck="false">
+    <label class="l" for="fName">Your name (or team name)</label>
+    <input type="text" id="fName" maxlength="18" placeholder="e.g. Auntie Sue" enterkeyhint="done">
+    <label class="l">Buzzer colour</label>
+    <div class="sws" id="sws"></div>
+    <div class="swname" id="swname"></div>
+    <label class="l">Buzzer sound <span class="small">(tap to hear it)</span></label>
+    <div class="snds" id="snds"></div>
+    <button class="btn" type="submit" style="width:100%;margin-top:20px;font-size:20px">Join the quiz</button>
+    <div class="err" id="joinErr" role="alert"></div>
+  </form>
+</div>
+
+<!-- PLAYER: buzzer -->
+<div id="pBuzz" class="hide">
+  <div class="bar">
+    <div class="who"><span class="dot" id="meDot"></span><span id="meName"></span></div>
+    <span class="small" id="meRoom"></span>
+    <button class="btn ghost" id="edit" style="min-height:40px;padding:6px 12px">Change</button>
+  </div>
+  <div class="stage">
+    <button id="big" aria-live="polite">BUZZ<span class="sub" id="bigSub"></span></button>
+  </div>
+  <div class="status" id="pStatus" aria-live="polite"></div>
+  <ul class="mini" id="pQueue" aria-label="Buzz order"></ul>
+</div>
+
+<!-- HOST -->
+<div id="host" class="hide">
+  <div class="ctl" style="justify-content:space-between">
+    <h1 style="font-size:clamp(28px,4vw,44px)">Buzzer control</h1>
+    <div class="ctl"><span class="pill" id="hState"></span><span class="small" id="hConn"></span></div>
+  </div>
+  <div class="ctl" style="margin-top:12px">
+    <button class="btn red" id="hReset" style="font-size:20px;padding:12px 28px">Reset buzzers <kbd>Space</kbd></button>
+    <button class="btn ghost" id="hLock">Lock <kbd>L</kbd></button>
+    <button class="btn ghost" id="hPip">Pop-out overlay</button>
+    <a class="btn ghost" id="hTv" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">TV screen</a>
+    <select id="hSound" aria-label="Host sound">
+      <option value="first">Play sound: first buzz only</option>
+      <option value="all">Play sound: every buzz</option>
+      <option value="off">Play sound: off</option>
+    </select>
+    <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="hAuto"> Lock after first buzz</label>
+  </div>
+  <div class="hgrid">
+    <section class="frame">
+      <h2 style="font-size:26px;margin-bottom:12px">Buzz order</h2>
+      <ol class="q" id="hQueue"></ol>
+      <p class="small" style="margin:12px 0 0">Tap <b>✕</b> to cross out a wrong answer, so the next person is up. Times are how far behind the first buzz each person was.</p>
+    </section>
+    <aside class="frame">
+      <h2 style="font-size:22px">Join at</h2>
+      <div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <div class="qr" id="hQr" style="width:150px"></div>
+        <div><div class="small">Room code</div><div class="code" id="hCode"></div></div>
+      </div>
+      <div class="link" id="hLink" style="margin-top:8px"></div>
+      <h2 style="font-size:22px;margin-top:18px">Players <span class="small" id="hCount"></span></h2>
+      <ul class="plist" id="hPlayers"></ul>
+      <div class="ctl" style="margin-top:16px">
+        <button class="btn ghost" id="hClearP" style="min-height:40px;padding:6px 12px">Clear offline players</button>
+        <button class="btn ghost" id="hNew" style="min-height:40px;padding:6px 12px">New room code</button>
+      </div>
+    </aside>
+  </div>
+  <div class="cover" id="hCover">
+    <div>
+      <h1 style="font-size:44px">Ready to host?</h1>
+      <p style="color:var(--mute);max-width:420px">Click start so this screen is allowed to play buzzer sounds.</p>
+      <button class="btn" id="hStart" style="font-size:22px;padding:14px 36px">Start hosting</button>
+    </div>
+  </div>
+</div>
+
+<!-- TV -->
+<div id="tv" class="hide">
+  <div>
+    <h1 id="tvTitle">Who buzzed first?</h1>
+    <ol class="q" id="tvQueue"></ol>
+  </div>
+  <div class="side">
+    <div class="qr" id="tvQr"></div>
+    <div class="small" style="margin-top:10px;font-size:clamp(13px,1.3vw,22px)">Scan to join, room</div>
+    <div class="code" id="tvCode"></div>
+    <div class="small" id="tvCount" style="font-size:clamp(13px,1.3vw,22px)"></div>
+  </div>
+</div>
+
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+{
+// ---------- shared config ----------
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081'];
+const NS='xmasquizbuzz/v1/';
+const COLORS=[['Rudolph red','#e53935'],['Grinch green','#2e9e47'],['Tinsel gold','#f2b705'],['Frosty blue','#1e9bdc'],['Sugar plum','#8e3bb8'],['Candy cane pink','#e8458b'],['Satsuma orange','#f57c00'],['Holly teal','#00897b'],['Mince pie brown','#8d5b45'],['Snowman white','#dfe6ee']];
+const SOUNDS=[['buzzer','Game show buzzer'],['bells','Sleigh bells'],['airhorn','Air horn'],['honk','Goose honk'],['boing','Boing'],['laser','Laser'],['fanfare','Fanfare'],['dingdong','Doorbell'],['quack','Quack'],['trump','Raspberry']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#888888';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const ROOM_CH='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const newRoom=()=>Array.from({length:4},()=>ROOM_CH[Math.floor(Math.random()*ROOM_CH.length)]).join('');
+const params=new URLSearchParams(location.search);
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const textColorFor=c=>{const h=okColor(c);const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return (r*299+g*587+b*114)/1000>170?'#1a1405':'#fff'};
+
+// ---------- sound engine (Web Audio, no files) ----------
+let ac=null;
+function audioUnlock(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  try{
+    if(!ac){const A=window.AudioContext||window.webkitAudioContext;ac=new A()}
+    if(ac.state!=='running')ac.resume();
+    const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);
+  }catch{}
+}
+function env(g,t,a,d,v){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+function osc(type,f0,f1,t,dur,v,dest,a=0.01){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur);env(g,t,a,dur,v);o.connect(g).connect(dest);o.start(t);o.stop(t+a+dur+.05);return o}
+function noise(t,dur,v,dest,freq=6000,q=1,type='bandpass'){const n=Math.floor(ac.sampleRate*dur),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ac.createGain();env(g,t,.005,dur,v);s.connect(f).connect(g).connect(dest);s.start(t)}
+function lfo(target,rate,depth,t,dur){const l=ac.createOscillator(),g=ac.createGain();l.frequency.value=rate;g.gain.value=depth;l.connect(g).connect(target);l.start(t);l.stop(t+dur+.1)}
+function playSound(name,vol=1){
+  if(!ac)return;
+  try{
+  if(ac.state!=='running')ac.resume();
+  const t=ac.currentTime+.02,out=ac.createGain();out.gain.value=.55*vol;out.connect(ac.destination);
+  switch(name){
+    case 'buzzer':osc('square',150,150,t,.65,.5,out);osc('sawtooth',156,156,t,.65,.35,out);break;
+    case 'bells':for(let i=0;i<7;i++){const s=t+i*.075+(i%2)*.01;osc('sine',2650+i%3*130,2650+i%3*130,s,.25,.18,out,.002);osc('sine',5300,5300,s,.12,.08,out,.002);noise(s,.06,.25,out,7000,2)}break;
+    case 'airhorn':[466,587,698].forEach(f=>{osc('sawtooth',f,f*.97,t,.75,.22,out,.02)});break;
+    case 'honk':for(const s of [t,t+.28]){const o=osc('square',330,280,s,.2,.35,out,.01);osc('sawtooth',660,560,s,.2,.12,out,.01)}break;
+    case 'boing':{const o=osc('sine',110,520,t,.5,.7,out,.005);lfo(o.frequency,14,60,t,.5)}break;
+    case 'laser':osc('sawtooth',2200,160,t,.28,.3,out,.002);osc('sawtooth',2200,160,t+.3,.28,.3,out,.002);break;
+    case 'fanfare':[[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.55]].forEach(([f,d,l])=>{osc('sawtooth',f,f,t+d,l,.2,out,.01);osc('square',f/2,f/2,t+d,l,.08,out,.01)});break;
+    case 'dingdong':osc('sine',784,784,t,.9,.6,out,.005);osc('sine',1568,1568,t,.4,.12,out,.005);osc('sine',622,622,t+.45,1.1,.6,out,.005);osc('sine',1244,1244,t+.45,.4,.12,out,.005);break;
+    case 'quack':for(const s of [t,t+.22]){const o=osc('sawtooth',720,420,s,.16,.45,out,.005);noise(s,.12,.15,out,1200,4)}break;
+    case 'trump':{const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=500;f.connect(out);const o=osc('sawtooth',95,70,t,.8,.9,f,.02);lfo(o.frequency,22,25,t,.8);noise(t,.8,.3,f,300,1,'lowpass')}break;
+    default:osc('square',440,440,t,.3,.4,out);
+  }
+  }catch{}
+}
+
+// ---------- MQTT helper ----------
+function connect(brokerIdx,onConnect,onStatus){
+  const url=BROKERS[brokerIdx]||BROKERS[0];
+  const c=mqtt.connect(url,{clientId:'xq_'+uid(),clean:true,keepalive:20,reconnectPeriod:1500,connectTimeout:8000,protocolVersion:4});
+  c.on('connect',()=>{onStatus&&onStatus('online');onConnect&&onConnect(c)});
+  c.on('reconnect',()=>onStatus&&onStatus('reconnecting'));
+  c.on('offline',()=>onStatus&&onStatus('offline'));
+  c.on('error',()=>onStatus&&onStatus('error'));
+  return c;
+}
+const parse=m=>{try{return JSON.parse(m.toString())}catch{return null}};
+const joinUrl=(room,b)=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('r',room);if(b)u.searchParams.set('b',b);return u.toString()};
+function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{return ''}}
+function queueHtml(st,big){
+  if(!st||!st.q||!st.q.length)return '';
+  const firstLive=st.q.findIndex(e=>!e.x);
+  return st.q.map((e,i)=>`<li class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb" data-i="${i}" aria-label="Cross out ${esc(e.n)}">${e.x?'↺':'✕'}</button>`}</li>`).join('');
+}
+
+// ---------- routing ----------
+const mode=location.hash==='#host'?'host':location.hash==='#tv'?'tv':'player';
+document.title=mode==='host'?'Buzzer control':mode==='tv'?'Buzz queue':'Christmas Quiz Buzzer';
+
+// ================= PLAYER =================
+if(mode==='player'){
+  const me=ls.get('xq_me',{id:uid(),n:'',c:COLORS[Math.floor(Math.random()*COLORS.length)][1],s:'buzzer',room:'',b:0});
+  if(!me.id)me.id=uid();
+  if(params.get('r')){me.room=params.get('r').toUpperCase().slice(0,4);me.b=+params.get('b')||0}
+  let client=null,state=null,joined=false,stateAt=0,hb=null,conn='connecting';
+
+  const sws=$('sws'),snds=$('snds');
+  sws.innerHTML=COLORS.map(([n,c])=>`<button type="button" class="sw" style="background:${c}" data-c="${c}" aria-label="${n}" aria-pressed="false"></button>`).join('');
+  snds.innerHTML=SOUNDS.map(([k,n])=>`<button type="button" class="snd" data-s="${k}" aria-pressed="false">${n}</button>`).join('');
+  const paintSetup=()=>{
+    sws.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===me.c));
+    snds.querySelectorAll('.snd').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===me.s));
+    $('swname').textContent=(COLORS.find(x=>x[1]===me.c)||[''])[0];
+  };
+  sws.onclick=e=>{const b=e.target.closest('.sw');if(!b)return;me.c=b.dataset.c;paintSetup()};
+  snds.onclick=e=>{const b=e.target.closest('.snd');if(!b)return;audioUnlock();me.s=b.dataset.s;paintSetup();playSound(me.s)};
+  $('fRoom').value=me.room;$('fName').value=me.n;paintSetup();
+
+  const show=s=>{$('pSetup').classList.toggle('hide',s!=='setup');$('pBuzz').classList.toggle('hide',s!=='buzz')};
+  const hello=()=>client&&client.connected&&client.publish(NS+me.room+'/hello',JSON.stringify({id:me.id,n:me.n,c:me.c,s:me.s}));
+
+  function render(){
+    $('meDot').style.background=me.c;$('meName').textContent=me.n;$('meRoom').textContent='Room '+me.room;
+    const big=$('big');big.style.setProperty('--c',me.c);big.style.color=textColorFor(me.c);
+    const sub=$('bigSub'),st=$('pStatus');
+    const mine=state&&state.q?state.q.findIndex(e=>e.id===me.id):-1;
+    big.classList.toggle('done',mine>=0&&conn==='online');
+    if(conn!=='online'){big.disabled=true;big.firstChild.nodeValue='…';sub.textContent='';st.textContent=conn==='offline'?'No connection, retrying…':'Connecting…'}
+    else if(!state){big.disabled=true;big.firstChild.nodeValue='WAIT';sub.textContent='';st.textContent='Waiting for the quizmaster to start…'}
+    else if(mine>=0){big.disabled=true;big.firstChild.nodeValue=ord(mine+1);sub.textContent=state.q[mine].x?'crossed out':'you buzzed!';st.textContent=mine===0?'You were first!':'You were '+ord(mine+1)}
+    else if(!state.open){big.disabled=true;big.firstChild.nodeValue='LOCKED';sub.textContent='';st.textContent='Buzzers are locked'}
+    else{big.disabled=false;big.firstChild.nodeValue='BUZZ';sub.textContent='';st.textContent=''}
+    const q=state&&state.q||[];
+    $('pQueue').innerHTML=q.map((e,i)=>`<li class="${e.id===me.id?'me':''}${e.x?' x':''}"><span class="n" style="background:${okColor(e.c)};color:${textColorFor(e.c)}">${i+1}</span>${esc(e.n)}</li>`).join('');
+  }
+
+  function start(){
+    if(client){try{client.end(true)}catch{}}
+    state=null;conn='connecting';render();
+    client=connect(me.b,c=>{c.subscribe(NS+me.room+'/state',{qos:1});hello()},s=>{conn=s;render()});
+    client.on('message',(t,m)=>{const d=parse(m);if(t.endsWith('/state')){state=d&&d.q?d:null;stateAt=Date.now();render()}});
+    clearInterval(hb);hb=setInterval(hello,10000);
+  }
+
+  $('joinForm').onsubmit=e=>{
+    e.preventDefault();audioUnlock();
+    const room=$('fRoom').value.trim().toUpperCase(),name=$('fName').value.trim();
+    if(!/^[A-Z]{4}$/.test(room)){$('joinErr').textContent='The room code is 4 letters. It is on the quizmaster’s screen.';return}
+    if(!name){$('joinErr').textContent='Pop your name in first.';return}
+    $('joinErr').textContent='';
+    if(room!==me.room)me.b=+params.get('b')||0;
+    me.room=room;me.n=name;ls.set('xq_me',me);
+    show('buzz');start();joined=true;
+  };
+  $('edit').onclick=()=>{show('setup')};
+
+  let lastBuzz=0;
+  const doBuzz=e=>{
+    e.preventDefault();audioUnlock();
+    const big=$('big');if(big.disabled||!state||!client)return;
+    const now=Date.now();if(now-lastBuzz<400)return;lastBuzz=now;
+    big.classList.add('down');setTimeout(()=>big.classList.remove('down'),120);
+    client.publish(NS+me.room+'/buzz',JSON.stringify({id:me.id,n:me.n,c:me.c,s:me.s,k:state.k}),{qos:1});
+    if(ac&&ac.state==='running')playSound(me.s,.8);else pending=true;
+    big.disabled=true;big.firstChild.nodeValue='…';
+    setTimeout(render,2500);
+  };
+  let pending=false;
+  $('big').addEventListener('pointerup',()=>{if(pending){pending=false;audioUnlock();playSound(me.s,.8)}});
+  $('big').addEventListener('pointerdown',doBuzz);
+  $('big').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')doBuzz(e)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined){audioUnlock();if(client&&!client.connected)client.reconnect();hello()}});
+  document.addEventListener('touchend',()=>{if(ac&&ac.state!=='running')ac.resume()},{passive:true});
+
+  if(me.room&&me.n&&params.get('r')!==null&&params.get('r').toUpperCase()===me.room&&ls.get('xq_me',null)){show('buzz');start();joined=true}
+  else show('setup');
+}
+
+// ================= HOST =================
+if(mode==='host'){
+  const saved=ls.get('xq_host',null);
+  const H=saved&&saved.room?saved:{room:newRoom(),b:0,open:true,k:1,q:[],players:{},snd:'first',auto:false};
+  H.players=H.players||{};H.q=H.q||[];
+  let client=null,firstAt=0,conn='connecting',tried=0,pip=null;
+  const save=()=>ls.set('xq_host',H);
+  const online=p=>Date.now()-(p.seen||0)<25000;
+  const pub=()=>{
+    save();
+    const st={v:1,k:H.k,open:H.open,q:H.q,ts:Date.now(),players:Object.values(H.players).filter(online).map(p=>({n:p.n,c:p.c}))};
+    if(client&&client.connected)client.publish(NS+H.room+'/state',JSON.stringify(st),{qos:1,retain:true});
+    render();
+  };
+  function render(){
+    $('hState').textContent=H.open?'Buzzers open':'Buzzers locked';$('hState').className='pill '+(H.open?'open':'locked');
+    $('hLock').innerHTML=(H.open?'Lock':'Unlock')+' <kbd>L</kbd>';
+    $('hConn').textContent=conn==='online'?'Connected':conn==='connecting'?'Connecting…':'Connection lost, retrying…';
+    $('hQueue').innerHTML=queueHtml(H)||'<li class="empty" style="display:block;border-left:2px dashed var(--line)">Nobody has buzzed yet</li>';
+    $('hCode').textContent=H.room;
+    const url=joinUrl(H.room,H.b);$('hLink').textContent=url;
+    if($('hQr').dataset.u!==url){$('hQr').innerHTML=qrSvg(url);$('hQr').dataset.u=url}
+    const ps=Object.values(H.players).sort((a,b)=>(a.n||'').localeCompare(b.n||''));
+    $('hCount').textContent='('+ps.filter(online).length+' online)';
+    $('hPlayers').innerHTML=ps.map(p=>`<li class="${online(p)?'':'off'}"><span class="dot" style="background:${okColor(p.c)}"></span>${esc(p.n)}<span class="small">${esc((SOUNDS.find(s=>s[0]===p.s)||['',''])[1])}${online(p)?'':' · offline'}</span></li>`).join('')||'<li class="small">Nobody yet. Get them to scan the code.</li>';
+    $('hTv').href=location.pathname+'?r='+H.room+'&b='+H.b+'#tv';
+    $('hSound').value=H.snd;$('hAuto').checked=!!H.auto;
+    if(pip)renderPip();
+  }
+  function renderPip(){
+    const d=pip.document;const list=d.getElementById('pq');if(!list)return;
+    list.innerHTML=queueHtml(H,true)||`<li class="empty" style="display:block">Buzzers ${H.open?'open':'locked'}</li>`;
+  }
+  function start(){
+    if(client){try{client.end(true)}catch{}}
+    conn='connecting';render();
+    let ok=false;
+    client=connect(H.b,c=>{ok=true;c.subscribe([NS+H.room+'/buzz',NS+H.room+'/hello'],{qos:1});pub()},s=>{conn=s;render()});
+    // if this broker never connects, move to the next one
+    setTimeout(()=>{if(!ok&&tried<BROKERS.length-1){tried++;H.b=(H.b+1)%BROKERS.length;save();start()}},9000);
+    client.on('message',(t,m)=>{
+      const d=parse(m);if(!d||typeof d.id!=='string')return;
+      const p={id:d.id.slice(0,40),n:String(d.n||'?').slice(0,18),c:okColor(d.c),s:String(d.s||'buzzer').slice(0,12),seen:Date.now()};
+      const isNew=!H.players[p.id]||!online(H.players[p.id]);
+      const changed=isNew||['n','c','s'].some(k=>H.players[p.id][k]!==p[k]);
+      H.players[p.id]=p;
+      if(t.endsWith('/buzz')){
+        if(!H.open||d.k!==H.k||H.q.some(e=>e.id===p.id)){if(changed)pub();return}
+        const now=performance.now();if(!H.q.length)firstAt=now;
+        H.q.push({id:p.id,n:p.n,c:p.c,s:p.s,dt:H.q.length?Math.round(now-firstAt):0});
+        if(H.snd==='all'||(H.snd==='first'&&H.q.length===1))playSound(p.s);
+        if(H.auto&&H.q.length===1)H.open=false;
+        pub();
+      }else if(changed)pub();else save();
+    });
+  }
+  const reset=()=>{H.q=[];H.k++;H.open=true;pub()};
+  const lock=()=>{H.open=!H.open;pub()};
+  $('hReset').onclick=reset;$('hLock').onclick=lock;
+  $('hSound').onchange=e=>{H.snd=e.target.value;save()};
+  $('hAuto').onchange=e=>{H.auto=e.target.checked;save()};
+  $('hQueue').onclick=e=>{const b=e.target.closest('.xb');if(!b)return;const it=H.q[+b.dataset.i];if(it){it.x=!it.x;pub()}};
+  $('hClearP').onclick=()=>{for(const id in H.players)if(!online(H.players[id]))delete H.players[id];pub()};
+  $('hNew').onclick=()=>{if(client&&client.connected)client.publish(NS+H.room+'/state','',{retain:true});H.room=newRoom();H.q=[];H.k++;H.players={};H.open=true;save();start()};
+  document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();reset()}else if(e.key==='l'||e.key==='L')lock()});
+  $('hStart').onclick=()=>{audioUnlock();$('hCover').classList.add('hide')};
+  setInterval(render,5000);
+  setInterval(()=>pub(),30000);
+
+  $('hPip').onclick=async()=>{
+    audioUnlock();
+    if(pip){pip.close();pip=null;return}
+    const css=[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(r=>r.cssText).join('\n')}catch{return ''}}).join('\n');
+    const html=`<style>${css}\nbody{padding:10px;background:#0d1b3d}.q{gap:6px}.q li{padding:6px 10px;border-left-width:8px}.q .nm{font-size:22px}.q .rk{font-size:22px}.q .dt{font-size:14px}h2{font-size:18px;margin:0 0 6px}.empty{padding:10px;font-size:16px}</style><h2>Buzz order</h2><ol class="q" id="pq"></ol>`;
+    try{
+      if(window.documentPictureInPicture){
+        pip=await documentPictureInPicture.requestWindow({width:340,height:320});
+        pip.document.body.innerHTML=html;pip.document.title='Buzz order';
+      }else{
+        pip=window.open('','buzzpip','width=360,height=360');
+        if(!pip)throw 0;pip.document.write('<!DOCTYPE html><title>Buzz order</title>'+html);pip.document.close();
+      }
+      pip.addEventListener('pagehide',()=>{pip=null});
+      renderPip();
+    }catch{pip=null;alertBox('Your browser would not open the pop-out. Use Chrome or Edge, or open the TV screen instead.')}
+  };
+  function alertBox(t){$('hConn').textContent=t}
+
+  $('host').classList.remove('hide');
+  start();
+}
+
+// ================= TV =================
+if(mode==='tv'){
+  const room=(params.get('r')||'').toUpperCase().slice(0,4),b=+params.get('b')||0;
+  let state=null;
+  $('tv').classList.remove('hide');
+  $('tvCode').textContent=room;$('tvQr').innerHTML=qrSvg(joinUrl(room,b));
+  const render=()=>{
+    const html=queueHtml(state,true);
+    $('tvQueue').innerHTML=html||`<li class="empty" style="display:block">${state?(state.open?'Buzzers are open. Get your fingers ready…':'Buzzers locked'):'Waiting for the quizmaster…'}</li>`;
+    $('tvTitle').textContent=state&&state.q&&state.q.length?'Who buzzed first?':'Christmas Quiz buzzers';
+    const n=state&&state.players?state.players.length:0;
+    $('tvCount').textContent=n?n+' player'+(n>1?'s':'')+' in':'';
+  };
+  render();
+  if(room){
+    const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));
+    c.on('message',(t,m)=>{const d=parse(m);state=d&&d.q?d:null;render()});
+  }
+}
+}
+</script>
+</body>
+</html>
