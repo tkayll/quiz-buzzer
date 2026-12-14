@@ -573,14 +573,8 @@ if(mode==='host'){
       setH($('hCor'),LETTERS.map(([l,c])=>`<button class="lt" data-l="${l}" style="--lc:${c}" aria-pressed="${H.cor===l}">${l}</button>`).join(''));
     }
     if(pip)renderPip();
-    hostCelebrate();
   }
   function hostState(){const ps=Object.values(H.players).filter(online).map(p=>({id:p.id,n:p.n,c:p.c}));return {players:ps,rev:!!H.rev,cor:H.cor||null,ans:Object.values(H.picks).sort((a,b)=>a.t-b.t)}}
-  const hw=scoreWatcher();
-  function hostCelebrate(){hw(board(),(x,d)=>{
-    celebrateIn(document,$('hPlayers'),x,d,false);
-    if(pip){const pd=pip.document;celebrateIn(pd,pd.body,x,d,false)}
-  })}
   function renderPip(){
     const d=pip.document;const list=d.getElementById('pq');if(!list)return;
     const ab=H.mode==='abcd',pa=d.getElementById('pa');
@@ -685,8 +679,7 @@ if(mode==='scores'){
   const room=(params.get('r')||'').toUpperCase().slice(0,4),b=+params.get('b')||0;
   if(params.has('title'))$('scores').querySelector('h1').textContent=params.get('title').slice(0,60);
   $('scores').classList.remove('hide');
-  const sw=scoreWatcher();
-  const render=d=>{setH($('scBoard'),boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>');if(d)sw(d.board,(x,dd)=>celebrateIn(document,$('scBoard'),x,dd,false))};
+  const render=d=>{setH($('scBoard'),boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>')};
   render(null);
   if(room){const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));c.on('message',(t,m)=>render(parse(m)))}
 }
@@ -710,8 +703,7 @@ if(mode==='tv'){
   render();
   if(room){
     const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));
-    const sw=scoreWatcher();
-    c.on('message',(t,m)=>{const d=parse(m);state=d&&d.q?d:null;render();if(state)sw(state.board,(x,dd)=>celebrateIn(document,$('tv'),x,dd,true))});
+    c.on('message',(t,m)=>{const d=parse(m);state=d&&d.q?d:null;render()});
   }
 }
 }
