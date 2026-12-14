@@ -67,6 +67,22 @@ label.l{display:block;font-weight:600;margin:18px 0 8px;color:var(--mute);font-s
 .q .xb{flex:none;background:transparent;border:2px solid var(--line);border-radius:10px;color:var(--ink);min-width:44px;min-height:44px;font-weight:800}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.q li{animation:none}#big{transition:none}}
+.q .ok{border-color:#3fb950;color:#7ee787}
+.plist li{min-height:48px}
+.plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .sb{background:rgba(255,255,255,.08);border:0;border-radius:10px;min-width:44px;min-height:44px;font-weight:800;font-size:18px}
+.plist .sc{width:64px;text-align:center;background:rgba(255,255,255,.08);border:2px solid var(--line);border-radius:10px;padding:8px 4px;font-weight:800;font-size:20px;color:var(--gold)}
+.plist .rm{background:transparent;border:0;color:var(--mute);min-width:36px;min-height:44px}
+.board{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:center;gap:1.2vw;font-size:clamp(18px,3.2vw,56px);font-weight:800;position:relative;padding:.25em .5em;border-radius:.4em;overflow:hidden;background:rgba(255,255,255,.05);transition:transform .4s}
+.board li .fill{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.28;border-radius:.4em;transition:width .6s ease}
+.board li>*:not(.fill){position:relative}
+.board .rk{color:var(--gold);text-align:center}
+.board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:.4em}
+.board .nm i{width:.55em;height:.55em;border-radius:50%;background:var(--c);flex:none}
+.board .pt{color:var(--gold);font-variant-numeric:tabular-nums}
+#scores{min-height:100vh;padding:4vh 4vw;display:flex;flex-direction:column}
+#scores h1{font-size:clamp(28px,5.5vw,90px);line-height:1.05;margin-bottom:3vh;text-align:center}
 .empty{color:var(--mute);text-align:center;padding:28px 10px;font-size:18px;border:2px dashed var(--line);border-radius:16px}
 /* host */
 #host{max-width:1240px;margin:0 auto;padding:16px}
@@ -123,7 +139,7 @@ kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size
 <div id="pBuzz" class="hide">
   <div class="bar">
     <div class="who"><span class="dot" id="meDot"></span><span id="meName"></span></div>
-    <span class="small" id="meRoom"></span>
+    <span class="small" id="meRoom"></span><span class="pill" id="meScore" style="background:rgba(232,193,90,.18);color:var(--gold)"></span>
     <button class="btn ghost" id="edit" style="min-height:40px;padding:6px 12px">Change</button>
   </div>
   <div class="stage">
@@ -144,6 +160,7 @@ kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size
     <button class="btn ghost" id="hLock">Lock <kbd>L</kbd></button>
     <button class="btn ghost" id="hPip">Pop-out overlay</button>
     <a class="btn ghost" id="hTv" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">TV screen</a>
+    <a class="btn ghost" id="hSc" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Scoreboard</a>
     <select id="hSound" aria-label="Host sound">
       <option value="first">Play sound: first buzz only</option>
       <option value="all">Play sound: every buzz</option>
@@ -164,10 +181,13 @@ kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size
         <div><div class="small">Room code</div><div class="code" id="hCode"></div></div>
       </div>
       <div class="link" id="hLink" style="margin-top:8px"></div>
-      <h2 style="font-size:22px;margin-top:18px">Players <span class="small" id="hCount"></span></h2>
+      <h2 style="font-size:22px;margin-top:18px">Scores <span class="small" id="hCount"></span></h2>
       <ul class="plist" id="hPlayers"></ul>
+      <div class="small" style="margin-top:14px">Scoreboard link for a PowerPoint slide (Web Viewer add-in):</div>
+      <div class="ctl" style="margin-top:6px;flex-wrap:nowrap"><input type="text" id="hScUrl" readonly style="font-size:13px;padding:8px"><button class="btn ghost" id="hCopy" style="min-height:40px;padding:6px 12px;flex:none">Copy</button></div>
       <div class="ctl" style="margin-top:16px">
         <button class="btn ghost" id="hClearP" style="min-height:40px;padding:6px 12px">Clear offline players</button>
+        <button class="btn ghost" id="hZero" style="min-height:40px;padding:6px 12px">Reset all scores</button>
         <button class="btn ghost" id="hNew" style="min-height:40px;padding:6px 12px">New room code</button>
       </div>
     </aside>
@@ -179,6 +199,12 @@ kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size
       <button class="btn" id="hStart" style="font-size:22px;padding:14px 36px">Start hosting</button>
     </div>
   </div>
+</div>
+
+<!-- SCOREBOARD -->
+<div id="scores" class="hide">
+  <h1>Scores on the Doors</h1>
+  <ol class="board" id="scBoard"></ol>
 </div>
 
 <!-- TV -->
@@ -266,12 +292,17 @@ function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q
 function queueHtml(st,big){
   if(!st||!st.q||!st.q.length)return '';
   const firstLive=st.q.findIndex(e=>!e.x);
-  return st.q.map((e,i)=>`<li class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb" data-i="${i}" aria-label="Cross out ${esc(e.n)}">${e.x?'↺':'✕'}</button>`}</li>`).join('');
+  return st.q.map((e,i)=>`<li class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb ok" data-a="${i}" aria-label="${e.a?'Undo point for':'Give a point to'} ${esc(e.n)}">${e.a?'✓':'+1'}</button><button class="xb" data-i="${i}" aria-label="Cross out ${esc(e.n)}">${e.x?'↺':'✕'}</button>`}</li>`).join('');
 }
 
+function boardHtml(b){
+  if(!b||!b.length)return '';
+  const max=Math.max(1,...b.map(x=>x.p));let rank=0,prev=null;
+  return b.map((x,i)=>{if(x.p!==prev){rank=i+1;prev=x.p}return `<li style="--c:${okColor(x.c)}"><span class="fill" style="width:${Math.max(0,x.p)/max*100}%"></span><span class="rk">${rank}</span><span class="nm"><i></i>${esc(x.n)}</span><span class="pt">${x.p}</span></li>`}).join('');
+}
 // ---------- routing ----------
-const mode=location.hash==='#host'?'host':location.hash==='#tv'?'tv':'player';
-document.title=mode==='host'?'Buzzer control':mode==='tv'?'Buzz queue':'Christmas Quiz Buzzer';
+const mode=location.hash==='#host'?'host':location.hash==='#tv'?'tv':location.hash==='#scores'?'scores':'player';
+document.title=mode==='scores'?'Scores':mode==='host'?'Buzzer control':mode==='tv'?'Buzz queue':'Christmas Quiz Buzzer';
 
 // ================= PLAYER =================
 if(mode==='player'){
@@ -306,6 +337,8 @@ if(mode==='player'){
     else if(mine>=0){big.disabled=true;big.firstChild.nodeValue=ord(mine+1);sub.textContent=state.q[mine].x?'crossed out':'you buzzed!';st.textContent=mine===0?'You were first!':'You were '+ord(mine+1)}
     else if(!state.open){big.disabled=true;big.firstChild.nodeValue='LOCKED';sub.textContent='';st.textContent='Buzzers are locked'}
     else{big.disabled=false;big.firstChild.nodeValue='BUZZ';sub.textContent='';st.textContent=''}
+    const mb=state&&state.board?state.board.find(x=>x.id===me.id):null;
+    $('meScore').textContent=mb?mb.p+(mb.p===1?' pt':' pts'):'';$('meScore').classList.toggle('hide',!mb);
     const q=state&&state.q||[];
     $('pQueue').innerHTML=q.map((e,i)=>`<li class="${e.id===me.id?'me':''}${e.x?' x':''}"><span class="n" style="background:${okColor(e.c)};color:${textColorFor(e.c)}">${i+1}</span>${esc(e.n)}</li>`).join('');
   }
@@ -356,13 +389,15 @@ if(mode==='player'){
 if(mode==='host'){
   const saved=ls.get('xq_host',null);
   const H=saved&&saved.room?saved:{room:newRoom(),b:0,open:true,k:1,q:[],players:{},snd:'first',auto:false};
-  H.players=H.players||{};H.q=H.q||[];
+  H.players=H.players||{};H.q=H.q||[];H.scores=H.scores||{};
   let client=null,firstAt=0,conn='connecting',tried=0,pip=null;
   const save=()=>ls.set('xq_host',H);
   const online=p=>Date.now()-(p.seen||0)<25000;
+  const board=()=>Object.values(H.players).filter(p=>online(p)||H.scores[p.id]).map(p=>({id:p.id,n:p.n,c:p.c,p:H.scores[p.id]||0})).sort((a,b)=>b.p-a.p||a.n.localeCompare(b.n));
+  const award=(id,d)=>{H.scores[id]=(H.scores[id]||0)+d;pub()};
   const pub=()=>{
     save();
-    const st={v:1,k:H.k,open:H.open,q:H.q,ts:Date.now(),players:Object.values(H.players).filter(online).map(p=>({n:p.n,c:p.c}))};
+    const st={v:1,k:H.k,open:H.open,q:H.q,ts:Date.now(),players:Object.values(H.players).filter(online).map(p=>({n:p.n,c:p.c})),board:board()};
     if(client&&client.connected)client.publish(NS+H.room+'/state',JSON.stringify(st),{qos:1,retain:true});
     render();
   };
@@ -376,7 +411,10 @@ if(mode==='host'){
     if($('hQr').dataset.u!==url){$('hQr').innerHTML=qrSvg(url);$('hQr').dataset.u=url}
     const ps=Object.values(H.players).sort((a,b)=>(a.n||'').localeCompare(b.n||''));
     $('hCount').textContent='('+ps.filter(online).length+' online)';
-    $('hPlayers').innerHTML=ps.map(p=>`<li class="${online(p)?'':'off'}"><span class="dot" style="background:${okColor(p.c)}"></span>${esc(p.n)}<span class="small">${esc((SOUNDS.find(s=>s[0]===p.s)||['',''])[1])}${online(p)?'':' · offline'}</span></li>`).join('')||'<li class="small">Nobody yet. Get them to scan the code.</li>';
+    const ae=document.activeElement,editing=ae&&ae.classList.contains('sc')?ae.dataset.id:null;
+    if(!editing)$('hPlayers').innerHTML=ps.sort((a,b)=>(H.scores[b.id]||0)-(H.scores[a.id]||0)||(a.n||'').localeCompare(b.n||'')).map(p=>`<li class="${online(p)?'':'off'}"><span class="dot" style="background:${okColor(p.c)}"></span><span class="nm" title="${online(p)?'online':'offline'}">${esc(p.n)}</span><button class="sb" data-id="${esc(p.id)}" data-d="-1" aria-label="Take a point off ${esc(p.n)}">−</button><input class="sc" data-id="${esc(p.id)}" inputmode="numeric" value="${H.scores[p.id]||0}" aria-label="${esc(p.n)} score"><button class="sb" data-id="${esc(p.id)}" data-d="1" aria-label="Give ${esc(p.n)} a point">+</button><button class="rm" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.n)}">✕</button></li>`).join('')||'<li class="small">Nobody yet. Get them to scan the code.</li>';
+    const sc=new URL(location.href);sc.search='?r='+H.room+'&b='+H.b;sc.hash='scores';
+    $('hSc').href=sc.toString();$('hScUrl').value=sc.toString();
     $('hTv').href=location.pathname+'?r='+H.room+'&b='+H.b+'#tv';
     $('hSound').value=H.snd;$('hAuto').checked=!!H.auto;
     if(pip)renderPip();
@@ -413,9 +451,22 @@ if(mode==='host'){
   $('hReset').onclick=reset;$('hLock').onclick=lock;
   $('hSound').onchange=e=>{H.snd=e.target.value;save()};
   $('hAuto').onchange=e=>{H.auto=e.target.checked;save()};
-  $('hQueue').onclick=e=>{const b=e.target.closest('.xb');if(!b)return;const it=H.q[+b.dataset.i];if(it){it.x=!it.x;pub()}};
-  $('hClearP').onclick=()=>{for(const id in H.players)if(!online(H.players[id]))delete H.players[id];pub()};
-  $('hNew').onclick=()=>{if(client&&client.connected)client.publish(NS+H.room+'/state','',{retain:true});H.room=newRoom();H.q=[];H.k++;H.players={};H.open=true;save();start()};
+  $('hQueue').onclick=e=>{const b=e.target.closest('.xb');if(!b)return;
+    if(b.dataset.a!==undefined){const it=H.q[+b.dataset.a];if(it){it.a=!it.a;award(it.id,it.a?1:-1)}return}
+    const it=H.q[+b.dataset.i];if(it){it.x=!it.x;pub()}};
+  let rmArm=null;
+  $('hPlayers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+    if(b.classList.contains('sb'))award(id,+b.dataset.d);
+    else if(b.classList.contains('rm')){if(rmArm===id){delete H.players[id];delete H.scores[id];rmArm=null;pub()}else{rmArm=id;b.textContent='Sure?';setTimeout(()=>{if(rmArm===id){rmArm=null;render()}},3000)}}};
+  $('hPlayers').addEventListener('change',e=>{const i=e.target.closest('.sc');if(!i)return;const v=parseInt(i.value,10);H.scores[i.dataset.id]=isNaN(v)?0:v;i.blur();pub()});
+  $('hPlayers').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('sc'))e.target.blur()});
+  $('hPlayers').addEventListener('focusout',e=>{if(e.target.classList.contains('sc'))setTimeout(render,0)});
+  let zArm=false;
+  $('hZero').onclick=()=>{if(zArm){H.scores={};zArm=false;$('hZero').textContent='Reset all scores';pub()}else{zArm=true;$('hZero').textContent='Tap again to wipe scores';setTimeout(()=>{zArm=false;$('hZero').textContent='Reset all scores'},3000)}};
+  $('hCopy').onclick=async()=>{const i=$('hScUrl');try{await navigator.clipboard.writeText(i.value)}catch{i.select();document.execCommand('copy')}$('hCopy').textContent='Copied';setTimeout(()=>$('hCopy').textContent='Copy',1500)};
+  $('hClearP').onclick=()=>{for(const id in H.players)if(!online(H.players[id])&&!H.scores[id])delete H.players[id];pub()};
+  let nArm=false;
+  $('hNew').onclick=()=>{if(!nArm){nArm=true;$('hNew').textContent='Tap again: new code wipes scores';setTimeout(()=>{nArm=false;$('hNew').textContent='New room code'},3000);return}nArm=false;$('hNew').textContent='New room code';if(client&&client.connected)client.publish(NS+H.room+'/state','',{retain:true});H.room=newRoom();H.q=[];H.k++;H.players={};H.scores={};H.open=true;save();start()};
   document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.code==='Space'){e.preventDefault();reset()}else if(e.key==='l'||e.key==='L')lock()});
   $('hStart').onclick=()=>{audioUnlock();$('hCover').classList.add('hide')};
   setInterval(render,5000);
@@ -442,6 +493,16 @@ if(mode==='host'){
 
   $('host').classList.remove('hide');
   start();
+}
+
+// ================= SCOREBOARD =================
+if(mode==='scores'){
+  const room=(params.get('r')||'').toUpperCase().slice(0,4),b=+params.get('b')||0;
+  if(params.has('title'))$('scores').querySelector('h1').textContent=params.get('title').slice(0,60);
+  $('scores').classList.remove('hide');
+  const render=d=>{$('scBoard').innerHTML=boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>'};
+  render(null);
+  if(room){const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));c.on('message',(t,m)=>render(parse(m)))}
 }
 
 // ================= TV =================
