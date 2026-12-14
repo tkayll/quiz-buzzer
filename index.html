@@ -343,13 +343,13 @@ function setH(el,html){
 function queueHtml(st,big){
   if(!st||!st.q||!st.q.length)return '';
   const firstLive=st.q.findIndex(e=>!e.x);
-  return st.q.map((e,i)=>`<li data-key="${st.k}:${esc(e.id)}:${e.r||0}" class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb ok" data-a="${i}" aria-label="${e.a?'Undo point for':'Give a point to'} ${esc(e.n)}">${e.a?'✓':'+1'}</button><button class="xb" data-i="${i}" title="Cross out (wrong answer)" aria-label="${e.x?'Undo cross out for':'Cross out'} ${esc(e.n)}">${e.x?'Undo':'✕'}</button><button class="xb" data-z="${i}" title="Reset just this buzzer" aria-label="Reset ${esc(e.n)}'s buzzer">↺</button>`}</li>`).join('');
+  return st.q.map((e,i)=>`<li data-pid="${esc(e.id)}" data-key="${st.k}:${esc(e.id)}:${e.r||0}" class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb ok" data-a="${i}" aria-label="${e.a?'Undo point for':'Give a point to'} ${esc(e.n)}">${e.a?'✓':'+1'}</button><button class="xb" data-i="${i}" title="Cross out (wrong answer)" aria-label="${e.x?'Undo cross out for':'Cross out'} ${esc(e.n)}">${e.x?'Undo':'✕'}</button><button class="xb" data-z="${i}" title="Reset just this buzzer" aria-label="Reset ${esc(e.n)}'s buzzer">↺</button>`}</li>`).join('');
 }
 
 function boardHtml(b){
   if(!b||!b.length)return '';
   const max=Math.max(1,...b.map(x=>x.p));let rank=0,prev=null;
-  return b.map((x,i)=>{if(x.p!==prev){rank=i+1;prev=x.p}return `<li style="--c:${okColor(x.c)}"><span class="fill" style="width:${Math.max(0,x.p)/max*100}%"></span><span class="rk">${rank}</span><span class="nm"><i></i>${esc(x.n)}</span><span class="pt">${x.p}</span></li>`}).join('');
+  return b.map((x,i)=>{if(x.p!==prev){rank=i+1;prev=x.p}return `<li data-pid="${esc(x.id)}" style="--c:${okColor(x.c)}"><span class="fill" style="width:${Math.max(0,x.p)/max*100}%"></span><span class="rk">${rank}</span><span class="nm"><i></i>${esc(x.n)}</span><span class="pt">${x.p}</span></li>`}).join('');
 }
 const LETTERS=[['A','#d7263d'],['B','#1e6fd9'],['C','#d99a06'],['D','#2e9e47']];
 const lcol=l=>(LETTERS.find(x=>x[0]===l)||['','#888'])[1];
@@ -358,10 +358,57 @@ function abcdHtml(st,peek){
   const ans=st.ans||[],ids=new Set(ans.map(a=>a.id));
   const wait=(st.players||[]).filter(p=>p.id&&!ids.has(p.id));
   if(!st.rev&&!peek){
-    return `<ul class="chips">${ans.map(a=>`<li style="--c:${okColor(a.c)}"><i></i>${esc(a.n)} <b>✓</b></li>`).join('')}${wait.map(p=>`<li class="wait" style="--c:${okColor(p.c)}"><i></i>${esc(p.n)}</li>`).join('')}</ul>`+(ans.length||wait.length?'':'<div class="empty">Waiting for answers…</div>');
+    return `<ul class="chips">${ans.map(a=>`<li data-pid="${esc(a.id)}" style="--c:${okColor(a.c)}"><i></i>${esc(a.n)} <b>✓</b></li>`).join('')}${wait.map(p=>`<li class="wait" style="--c:${okColor(p.c)}"><i></i>${esc(p.n)}</li>`).join('')}</ul>`+(ans.length||wait.length?'':'<div class="empty">Waiting for answers…</div>');
   }
   const tot=Math.max(1,ans.length);
-  return `<ul class="rows">${LETTERS.map(([l,c])=>{const who=ans.filter(a=>a.l===l);return `<li class="${st.cor?(st.cor===l?'cor':'no'):''}" style="--lc:${c}"><span class="lt">${l}</span><div><div class="bar" style="width:${who.length/tot*100}%"></div><ul class="chips">${who.map(a=>`<li style="--c:${okColor(a.c)}"><i></i>${esc(a.n)}</li>`).join('')||'<li class="wait">nobody</li>'}</ul></div></li>`}).join('')}</ul>`+(wait.length?`<p class="small" style="margin:8px 0 0">No answer: ${wait.map(p=>esc(p.n)).join(', ')}</p>`:'');
+  return `<ul class="rows">${LETTERS.map(([l,c])=>{const who=ans.filter(a=>a.l===l);return `<li class="${st.cor?(st.cor===l?'cor':'no'):''}" style="--lc:${c}"><span class="lt">${l}</span><div><div class="bar" style="width:${who.length/tot*100}%"></div><ul class="chips">${who.map(a=>`<li data-pid="${esc(a.id)}" style="--c:${okColor(a.c)}"><i></i>${esc(a.n)}</li>`).join('')||'<li class="wait">nobody</li>'}</ul></div></li>`}).join('')}</ul>`+(wait.length?`<p class="small" style="margin:8px 0 0">No answer: ${wait.map(p=>esc(p.n)).join(', ')}</p>`:'');
+}
+// ---------- fireworks ----------
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fireworks(doc,x,y,color,label,big){
+  const win=doc.defaultView;if(!win)return;
+  let cv=doc.getElementById('fx');
+  if(!cv){cv=doc.createElement('canvas');cv.id='fx';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';doc.body.appendChild(cv);cv._p=[];cv._run=false}
+  const dpr=win.devicePixelRatio||1,W=win.innerWidth,H=win.innerHeight;
+  if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  if(label){const t=doc.createElement('div');t.textContent=label;const off=(doc._lab=(doc._lab||0)+1)-1;setTimeout(()=>doc._lab--,1500);t.style.cssText=`position:fixed;left:${x}px;top:${y-off*(big?52:34)}px;transform:translate(-50%,-50%);font:800 ${big?44:28}px Poppins,sans-serif;color:#e8c15a;text-shadow:0 3px 0 rgba(0,0,0,.5);pointer-events:none;z-index:51;white-space:nowrap;transition:transform 1.4s ease-out,opacity 1.4s ease-in`;doc.body.appendChild(t);win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{t.style.transform='translate(-50%,-160%)';t.style.opacity='0'}));setTimeout(()=>t.remove(),1500)}
+  if(calm())return;
+  const cols=[color,'#e8c15a','#ffffff',color];
+  const bursts=big?4:2;
+  for(let b=0;b<bursts;b++){
+    const bx=x+(b?(Math.random()-.5)*(big?W*.6:160):0),by=y+(b?(Math.random()-.5)*(big?H*.4:80):0),delay=b*220;
+    const n=big?70:40,sp=big?7:4.5;
+    for(let i=0;i<n;i++){const a=Math.PI*2*i/n+Math.random()*.2,v=sp*(.5+Math.random()*.6);cv._p.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,d:delay,c:cols[i%cols.length],r:big?3:2.2})}
+  }
+  if(cv._run)return;cv._run=true;
+  const ctx=cv.getContext('2d');let last=win.performance.now();
+  const step=now=>{
+    const dt=Math.min(40,now-last);last=now;
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+    cv._p=cv._p.filter(p=>p.life>0);
+    for(const p of cv._p){
+      if(p.d>0){p.d-=dt;continue}
+      const k=dt/16;p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.08*k;p.vx*=.985;p.vy*=.985;p.life-=.012*k;
+      ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+    }
+    if(cv._p.length)win.requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);cv._run=false}
+  };
+  win.requestAnimationFrame(step);
+}
+// watch a state's scoreboard and call back for each score that went up
+function scoreWatcher(){
+  let prev=null;
+  return (board,fn)=>{
+    if(!board)return;const now={};for(const x of board)now[x.id]=x.p;
+    if(prev)for(const x of board)if(prev[x.id]!==undefined&&x.p>prev[x.id])fn(x,x.p-prev[x.id]);
+    prev=now;
+  };
+}
+function celebrateIn(doc,root,x,d,big){
+  const el=root&&root.querySelector(`[data-pid="${CSS.escape(x.id)}"]`);
+  const win=doc.defaultView,r=el?el.getBoundingClientRect():null;
+  const cx=r?r.left+Math.min(r.width/2,260):win.innerWidth/2,cy=r?r.top+r.height/2:win.innerHeight/2;
+  fireworks(doc,cx,cy,okColor(x.c),'+'+d+' '+x.n,big);
 }
 // ---------- routing ----------
 const mode=location.hash==='#host'?'host':location.hash==='#tv'?'tv':location.hash==='#scores'?'scores':'player';
@@ -441,7 +488,9 @@ if(mode==='player'){
     state=null;conn='connecting';render();
     let ct=null;
     client=connect(me.b,c=>{c.subscribe(NS+me.room+'/state',{qos:1});hello()},s=>{clearTimeout(ct);if(s==='online'){if(conn!=='online'){conn=s;render()}}else ct=setTimeout(()=>{conn=s;render()},2500)});
-    client.on('message',(t,m)=>{const d=parse(m);if(t.endsWith('/state')){state=d&&d.q?d:null;stateAt=Date.now();render()}});
+    const sw=scoreWatcher();
+    client.on('message',(t,m)=>{const d=parse(m);if(t.endsWith('/state')){state=d&&d.q?d:null;stateAt=Date.now();render();
+      if(state)sw(state.board,(x,dd)=>{if(x.id===me.id){fireworks(document,innerWidth/2,innerHeight*.42,me.c,'+'+dd+(dd===1?' point!':' points!'),true);playSound('fanfare',.7)}})}});
     clearInterval(hb);hb=setInterval(hello,10000);
   }
 
@@ -524,8 +573,14 @@ if(mode==='host'){
       setH($('hCor'),LETTERS.map(([l,c])=>`<button class="lt" data-l="${l}" style="--lc:${c}" aria-pressed="${H.cor===l}">${l}</button>`).join(''));
     }
     if(pip)renderPip();
+    hostCelebrate();
   }
   function hostState(){const ps=Object.values(H.players).filter(online).map(p=>({id:p.id,n:p.n,c:p.c}));return {players:ps,rev:!!H.rev,cor:H.cor||null,ans:Object.values(H.picks).sort((a,b)=>a.t-b.t)}}
+  const hw=scoreWatcher();
+  function hostCelebrate(){hw(board(),(x,d)=>{
+    celebrateIn(document,$('hPlayers'),x,d,false);
+    if(pip){const pd=pip.document;celebrateIn(pd,pd.body,x,d,false)}
+  })}
   function renderPip(){
     const d=pip.document;const list=d.getElementById('pq');if(!list)return;
     const ab=H.mode==='abcd',pa=d.getElementById('pa');
@@ -630,7 +685,8 @@ if(mode==='scores'){
   const room=(params.get('r')||'').toUpperCase().slice(0,4),b=+params.get('b')||0;
   if(params.has('title'))$('scores').querySelector('h1').textContent=params.get('title').slice(0,60);
   $('scores').classList.remove('hide');
-  const render=d=>{setH($('scBoard'),boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>')};
+  const sw=scoreWatcher();
+  const render=d=>{setH($('scBoard'),boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>');if(d)sw(d.board,(x,dd)=>celebrateIn(document,$('scBoard'),x,dd,false))};
   render(null);
   if(room){const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));c.on('message',(t,m)=>render(parse(m)))}
 }
@@ -654,7 +710,8 @@ if(mode==='tv'){
   render();
   if(room){
     const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));
-    c.on('message',(t,m)=>{const d=parse(m);state=d&&d.q?d:null;render()});
+    const sw=scoreWatcher();
+    c.on('message',(t,m)=>{const d=parse(m);state=d&&d.q?d:null;render();if(state)sw(state.board,(x,dd)=>celebrateIn(document,$('tv'),x,dd,true))});
   }
 }
 }
