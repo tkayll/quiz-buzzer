@@ -13,7 +13,10 @@
 :root{--bg:#0d1b3d;--bg2:#162a5a;--gold:#e8c15a;--ink:#f6f1e3;--mute:#9fb0d6;--red:#d7263d;--line:rgba(232,193,90,.35)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-html{background:#0d1b3d}
+html{background:#0d1b3d;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html.fixed,html.fixed body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;width:100%;height:100%}
+html.player *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.player input{-webkit-user-select:text;user-select:text}
 body{margin:0;background:radial-gradient(ellipse at top,#1b3577 0%,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.deco{font-family:Limelight,Poppins,serif;font-weight:400;color:var(--gold);letter-spacing:.02em;margin:0}
 button,input,select{font:inherit;color:inherit}
@@ -38,7 +41,7 @@ label.l{display:block;font-weight:600;margin:18px 0 8px;color:var(--mute);font-s
 .snd[aria-pressed=true]{border-color:var(--gold);background:rgba(232,193,90,.14)}
 .err{color:#ff9aa8;font-size:14px;min-height:21px;margin-top:8px}
 /* player buzzer */
-#pBuzz{min-height:100svh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px)}
+#pBuzz{height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 12px)}
 .bar{display:flex;align-items:center;gap:10px}
 .bar .who{flex:1;display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dot{width:16px;height:16px;border-radius:50%;flex:none}
@@ -57,16 +60,17 @@ label.l{display:block;font-weight:600;margin:18px 0 8px;color:var(--mute);font-s
 .mini .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;font-weight:800}
 /* queue (host/tv) */
 .q{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.q li{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border-radius:16px;padding:10px 14px;border-left:10px solid var(--c);animation:pop .25s ease-out}
+.q li{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border-radius:16px;padding:10px 14px;border-left:10px solid var(--c)}
+.q li.new,.mini li.new{animation:pop .25s ease-out}
 .q li.first{background:rgba(232,193,90,.16);box-shadow:0 0 0 2px var(--gold)}
 .q li.x{opacity:.35}
 .q li.x .nm{text-decoration:line-through}
 .q .rk{font:800 28px/1 Poppins;color:var(--gold);width:1.6em;text-align:center;flex:none}
 .q .nm{flex:1;font-weight:800;font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q .dt{color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
-.q .xb{flex:none;background:transparent;border:2px solid var(--line);border-radius:10px;color:var(--ink);min-width:44px;min-height:44px;font-weight:800}
+.q .xb{flex:none;font-size:15px;background:transparent;border:2px solid var(--line);border-radius:10px;color:var(--ink);min-width:44px;min-height:44px;font-weight:800}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.q li{animation:none}#big{transition:none}}
+@media (prefers-reduced-motion:reduce){.q li.new,.mini li.new{animation:none}#big{transition:none}}
 .q .ok{border-color:#3fb950;color:#7ee787}
 .plist li{min-height:48px}
 .plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -172,7 +176,7 @@ kbd{background:rgba(255,255,255,.12);border-radius:5px;padding:1px 6px;font-size
     <section class="frame">
       <h2 style="font-size:26px;margin-bottom:12px">Buzz order</h2>
       <ol class="q" id="hQueue"></ol>
-      <p class="small" style="margin:12px 0 0">Tap <b>✕</b> to cross out a wrong answer, so the next person is up. Times are how far behind the first buzz each person was.</p>
+      <p class="small" style="margin:12px 0 0"><b>+1</b> gives a point, <b>✕</b> crosses out a wrong answer so the next person is up, and <b>↺</b> resets just that person's buzzer so they can buzz again. Times are how far behind the first buzz each person was.</p>
     </section>
     <aside class="frame">
       <h2 style="font-size:22px">Join at</h2>
@@ -289,10 +293,16 @@ function connect(brokerIdx,onConnect,onStatus){
 const parse=m=>{try{return JSON.parse(m.toString())}catch{return null}};
 const joinUrl=(room,b)=>{const u=new URL(location.href);u.hash='';u.search='';u.searchParams.set('r',room);if(b)u.searchParams.set('b',b);return u.toString()};
 function qrSvg(text){try{const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{return ''}}
+function setH(el,html){
+  if(el._h===html)return;el._h=html;el.innerHTML=html;
+  const seen=el._seen||new Set(),now=new Set();
+  el.querySelectorAll('li[data-key]').forEach(li=>{now.add(li.dataset.key);if(el._seen&&!seen.has(li.dataset.key))li.classList.add('new')});
+  el._seen=now;
+}
 function queueHtml(st,big){
   if(!st||!st.q||!st.q.length)return '';
   const firstLive=st.q.findIndex(e=>!e.x);
-  return st.q.map((e,i)=>`<li class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb ok" data-a="${i}" aria-label="${e.a?'Undo point for':'Give a point to'} ${esc(e.n)}">${e.a?'✓':'+1'}</button><button class="xb" data-i="${i}" aria-label="Cross out ${esc(e.n)}">${e.x?'↺':'✕'}</button>`}</li>`).join('');
+  return st.q.map((e,i)=>`<li data-key="${st.k}:${esc(e.id)}:${e.r||0}" class="${e.x?'x':''}${i===firstLive?' first':''}" style="--c:${okColor(e.c)}"><span class="rk">${i+1}</span><span class="nm">${esc(e.n)}</span><span class="dt">${i===0?'first!':'+'+(e.dt/1000).toFixed(2)+'s'}</span>${big?'':`<button class="xb ok" data-a="${i}" aria-label="${e.a?'Undo point for':'Give a point to'} ${esc(e.n)}">${e.a?'✓':'+1'}</button><button class="xb" data-i="${i}" title="Cross out (wrong answer)" aria-label="${e.x?'Undo cross out for':'Cross out'} ${esc(e.n)}">${e.x?'Undo':'✕'}</button><button class="xb" data-z="${i}" title="Reset just this buzzer" aria-label="Reset ${esc(e.n)}'s buzzer">↺</button>`}</li>`).join('');
 }
 
 function boardHtml(b){
@@ -323,7 +333,11 @@ if(mode==='player'){
   snds.onclick=e=>{const b=e.target.closest('.snd');if(!b)return;audioUnlock();me.s=b.dataset.s;paintSetup();playSound(me.s)};
   $('fRoom').value=me.room;$('fName').value=me.n;paintSetup();
 
-  const show=s=>{$('pSetup').classList.toggle('hide',s!=='setup');$('pBuzz').classList.toggle('hide',s!=='buzz')};
+  const show=s=>{$('pSetup').classList.toggle('hide',s!=='setup');$('pBuzz').classList.toggle('hide',s!=='buzz');document.documentElement.classList.toggle('fixed',s==='buzz');if(s==='buzz'){window.scrollTo(0,0);if(document.activeElement)document.activeElement.blur()}};
+  document.documentElement.classList.add('player');
+  for(const ev of ['gesturestart','gesturechange','dblclick'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||document.documentElement.classList.contains('fixed'))e.preventDefault()},{passive:false});
+  let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest('input'))e.preventDefault();lastTouch=n},{passive:false});
   const hello=()=>client&&client.connected&&client.publish(NS+me.room+'/hello',JSON.stringify({id:me.id,n:me.n,c:me.c,s:me.s}));
 
   function render(){
@@ -340,13 +354,14 @@ if(mode==='player'){
     const mb=state&&state.board?state.board.find(x=>x.id===me.id):null;
     $('meScore').textContent=mb?mb.p+(mb.p===1?' pt':' pts'):'';$('meScore').classList.toggle('hide',!mb);
     const q=state&&state.q||[];
-    $('pQueue').innerHTML=q.map((e,i)=>`<li class="${e.id===me.id?'me':''}${e.x?' x':''}"><span class="n" style="background:${okColor(e.c)};color:${textColorFor(e.c)}">${i+1}</span>${esc(e.n)}</li>`).join('');
+    setH($('pQueue'),q.map((e,i)=>`<li data-key="${state.k}:${esc(e.id)}" class="${e.id===me.id?'me':''}${e.x?' x':''}"><span class="n" style="background:${okColor(e.c)};color:${textColorFor(e.c)}">${i+1}</span>${esc(e.n)}</li>`).join(''));
   }
 
   function start(){
     if(client){try{client.end(true)}catch{}}
     state=null;conn='connecting';render();
-    client=connect(me.b,c=>{c.subscribe(NS+me.room+'/state',{qos:1});hello()},s=>{conn=s;render()});
+    let ct=null;
+    client=connect(me.b,c=>{c.subscribe(NS+me.room+'/state',{qos:1});hello()},s=>{clearTimeout(ct);if(s==='online'){if(conn!=='online'){conn=s;render()}}else ct=setTimeout(()=>{conn=s;render()},2500)});
     client.on('message',(t,m)=>{const d=parse(m);if(t.endsWith('/state')){state=d&&d.q?d:null;stateAt=Date.now();render()}});
     clearInterval(hb);hb=setInterval(hello,10000);
   }
@@ -405,14 +420,14 @@ if(mode==='host'){
     $('hState').textContent=H.open?'Buzzers open':'Buzzers locked';$('hState').className='pill '+(H.open?'open':'locked');
     $('hLock').innerHTML=(H.open?'Lock':'Unlock')+' <kbd>L</kbd>';
     $('hConn').textContent=conn==='online'?'Connected':conn==='connecting'?'Connecting…':'Connection lost, retrying…';
-    $('hQueue').innerHTML=queueHtml(H)||'<li class="empty" style="display:block;border-left:2px dashed var(--line)">Nobody has buzzed yet</li>';
+    setH($('hQueue'),queueHtml(H)||'<li class="empty" style="display:block;border-left:2px dashed var(--line)">Nobody has buzzed yet</li>');
     $('hCode').textContent=H.room;
     const url=joinUrl(H.room,H.b);$('hLink').textContent=url;
     if($('hQr').dataset.u!==url){$('hQr').innerHTML=qrSvg(url);$('hQr').dataset.u=url}
     const ps=Object.values(H.players).sort((a,b)=>(a.n||'').localeCompare(b.n||''));
     $('hCount').textContent='('+ps.filter(online).length+' online)';
     const ae=document.activeElement,editing=ae&&ae.classList.contains('sc')?ae.dataset.id:null;
-    if(!editing)$('hPlayers').innerHTML=ps.sort((a,b)=>(H.scores[b.id]||0)-(H.scores[a.id]||0)||(a.n||'').localeCompare(b.n||'')).map(p=>`<li class="${online(p)?'':'off'}"><span class="dot" style="background:${okColor(p.c)}"></span><span class="nm" title="${online(p)?'online':'offline'}">${esc(p.n)}</span><button class="sb" data-id="${esc(p.id)}" data-d="-1" aria-label="Take a point off ${esc(p.n)}">−</button><input class="sc" data-id="${esc(p.id)}" inputmode="numeric" value="${H.scores[p.id]||0}" aria-label="${esc(p.n)} score"><button class="sb" data-id="${esc(p.id)}" data-d="1" aria-label="Give ${esc(p.n)} a point">+</button><button class="rm" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.n)}">✕</button></li>`).join('')||'<li class="small">Nobody yet. Get them to scan the code.</li>';
+    if(!editing&&!rmArm)setH($('hPlayers'),ps.sort((a,b)=>(H.scores[b.id]||0)-(H.scores[a.id]||0)||(a.n||'').localeCompare(b.n||'')).map(p=>`<li class="${online(p)?'':'off'}"><span class="dot" style="background:${okColor(p.c)}"></span><span class="nm" title="${online(p)?'online':'offline'}">${esc(p.n)}</span><button class="sb" data-id="${esc(p.id)}" data-d="-1" aria-label="Take a point off ${esc(p.n)}">−</button><input class="sc" data-id="${esc(p.id)}" inputmode="numeric" value="${H.scores[p.id]||0}" aria-label="${esc(p.n)} score"><button class="sb" data-id="${esc(p.id)}" data-d="1" aria-label="Give ${esc(p.n)} a point">+</button><button class="rm" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.n)}">✕</button></li>`).join('')||'<li class="small">Nobody yet. Get them to scan the code.</li>');
     const sc=new URL(location.href);sc.search='?r='+H.room+'&b='+H.b;sc.hash='scores';
     $('hSc').href=sc.toString();$('hScUrl').value=sc.toString();
     $('hTv').href=location.pathname+'?r='+H.room+'&b='+H.b+'#tv';
@@ -421,7 +436,7 @@ if(mode==='host'){
   }
   function renderPip(){
     const d=pip.document;const list=d.getElementById('pq');if(!list)return;
-    list.innerHTML=queueHtml(H,true)||`<li class="empty" style="display:block">Buzzers ${H.open?'open':'locked'}</li>`;
+    setH(list,queueHtml(H,true)||`<li class="empty" style="display:block">Buzzers ${H.open?'open':'locked'}</li>`);
   }
   function start(){
     if(client){try{client.end(true)}catch{}}
@@ -453,6 +468,7 @@ if(mode==='host'){
   $('hAuto').onchange=e=>{H.auto=e.target.checked;save()};
   $('hQueue').onclick=e=>{const b=e.target.closest('.xb');if(!b)return;
     if(b.dataset.a!==undefined){const it=H.q[+b.dataset.a];if(it){it.a=!it.a;award(it.id,it.a?1:-1)}return}
+    if(b.dataset.z!==undefined){H.q.splice(+b.dataset.z,1);if(H.q.length){const f=H.q[0].dt;H.q.forEach(e=>e.dt-=f);firstAt+=f}pub();return}
     const it=H.q[+b.dataset.i];if(it){it.x=!it.x;pub()}};
   let rmArm=null;
   $('hPlayers').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
@@ -500,7 +516,7 @@ if(mode==='scores'){
   const room=(params.get('r')||'').toUpperCase().slice(0,4),b=+params.get('b')||0;
   if(params.has('title'))$('scores').querySelector('h1').textContent=params.get('title').slice(0,60);
   $('scores').classList.remove('hide');
-  const render=d=>{$('scBoard').innerHTML=boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>'};
+  const render=d=>{setH($('scBoard'),boardHtml(d&&d.board)||'<li class="empty" style="display:block">No scores yet</li>')};
   render(null);
   if(room){const c=connect(b,c=>c.subscribe(NS+room+'/state',{qos:1}));c.on('message',(t,m)=>render(parse(m)))}
 }
@@ -513,7 +529,7 @@ if(mode==='tv'){
   $('tvCode').textContent=room;$('tvQr').innerHTML=qrSvg(joinUrl(room,b));
   const render=()=>{
     const html=queueHtml(state,true);
-    $('tvQueue').innerHTML=html||`<li class="empty" style="display:block">${state?(state.open?'Buzzers are open. Get your fingers ready…':'Buzzers locked'):'Waiting for the quizmaster…'}</li>`;
+    setH($('tvQueue'),html||`<li class="empty" style="display:block">${state?(state.open?'Buzzers are open. Get your fingers ready…':'Buzzers locked'):'Waiting for the quizmaster…'}</li>`);
     $('tvTitle').textContent=state&&state.q&&state.q.length?'Who buzzed first?':'Christmas Quiz buzzers';
     const n=state&&state.players?state.players.length:0;
     $('tvCount').textContent=n?n+' player'+(n>1?'s':'')+' in':'';
